@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Buket bunga digital yang tersusun dari partikel dan tidak akan layu.">
+<title>Bunga yang gak pernah layu</title>
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:grab}
+#cap{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom,0px));padding:0 24px;text-align:center;color:#f0cfd9;font:italic 18px/1.5 Georgia,serif;opacity:0;transition:opacity 2.4s;pointer-events:none}
+#cap.on{opacity:1}
+#cap small{display:block;margin-top:6px;font:12px system-ui,sans-serif;font-style:normal;color:#8a6f78}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="cap"></div>
+<script>
+(()=>{
+let sd=7;const R=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const PI=Math.PI,TAU=PI*2,mix=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ss=(a,b,x)=>{x=cl((x-a)/(b-a));return x*x*(3-2*x)};
+const nrm=v=>{const l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]};
+const cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const P=[],add=(x,y,z,r,g,b)=>P.push(x,y,z,r,g,b);
+const q=(c,u,a,v,b,n,h)=>[c[0]+u[0]*a+v[0]*b+n[0]*h,c[1]+u[1]*a+v[1]*b+n[1]*h,c[2]+u[2]*a+v[2]*b+n[2]*h];
+
+/* ---------- bentuk buket ---------- */
+const coneR=y=>{const t=cl((y+1.1)/1.2);return .07+.8*Math.pow(t,.9)+.14*ss(.82,1,t)};
+// kertas pembungkus
+for(let i=0;i<16000;i++){
+  const t=Math.pow(R(),.8),a=R()*TAU,y=-1.1+t*1.2,f=Math.sin(a*4+t*3);
+  const r=coneR(y)+.035*f*(.3+t)+.02*Math.sin(a*11+t*5)*t;
+  const sh=.8+.28*f+(R()-.5)*.12,e=ss(.93,1,t);
+  add(r*Math.cos(a),y,r*Math.sin(a),(205+e*40)*sh,(120+e*70)*sh,(145+e*60)*sh);
+}
+// daun & latar kelopak (biar gak bolong)
+const C=[0,.2,0];
+for(let i=0;i<5500;i++){
+  const th=R()*TAU,yn=R()*1.1-.15,rr=Math.sqrt(1-yn*yn)*(.54+R()*.08),g=R()<.6;
+  add(rr*Math.cos(th),C[1]+yn*.74,rr*Math.sin(th),g?28+R()*20:90+R()*30,g?65+R()*35:30+R()*15,g?40+R()*20:48+R()*15);
+}
+for(let k=0;k<9;k++){
+  const a=k/9*TAU+R(),ca=Math.cos(a),sa=Math.sin(a);
+  for(let i=0;i<220;i++){
+    const s=R(),w=(R()*2-1),rad=.55+s*.5,wd=w*.11*Math.sin(PI*s),sh=1-.3*Math.abs(w);
+    add(ca*rad-sa*wd,.02+s*.3-s*s*.1,sa*rad+ca*wd,(45+R()*25)*sh,(105+R()*30)*sh,(65+R()*20)*sh);
+  }
+}
+// bunga tulip
+const TC=[[236,86,140],[218,44,66],[250,205,64],[250,232,236],[160,72,176],[245,130,90]];
+function tulip(c,n,u,v,S){
+  const col=TC[(R()*TC.length)|0],Rt=.15*S,Ht=.36*S,rot=R()*TAU;
+  for(let i=0;i<1900;i++){
+    const a=R()*TAU,k=Math.floor(a/1.0472),ph=a/1.0472-k-.5,s=Math.pow(R(),.85);
+    if(Math.abs(ph)>.5*(1-ss(.78,1,s)*.97))continue;
+    const sb=R()<.22?.88:1,r=Rt*(.4+.6*Math.sin(PI*Math.pow(s,.7)*.95+.12))*(k%2?.92:1)*sb*(1+.1*Math.cos(ph*PI));
+    const p=q(c,u,r*Math.cos(a+rot),v,r*Math.sin(a+rot),n,s*Ht);
+    let sh=(.72+.4*Math.cos(ph*PI*.9))*(sb<1?.6:1)*(.92+R()*.16);
+    if(Math.abs(ph)>.44)sh*=1.15;
+    let cr_=col[0],cg=col[1],cb=col[2];
+    if(s<.1){const f=s/.1;cr_=mix(150,cr_,f);cg=mix(175,cg,f);cb=mix(110,cb,f)}
+    if(s>.85){cr_=mix(cr_,255,.2);cg=mix(cg,255,.2);cb=mix(cb,255,.2)}
+    add(p[0],p[1],p[2],cr_*sh,cg*sh,cb*sh);
+  }
+  for(let i=0;i<30;i++){const a=R()*TAU,r=R()*.03*S;add(...q(c,u,r*Math.cos(a),v,r*Math.sin(a),n,Ht*(.25+R()*.45)),45,35,30)}
+}
+const NF=19;
+for(let k=0;k<NF;k++){
+  const yn=1-(k+.5)/NF*1.15,rr=Math.sqrt(1-yn*yn),th=k*2.39996,d=[rr*Math.cos(th),yn,rr*Math.sin(th)];
+  const c=[d[0]*.66,C[1]+d[1]*.62,d[2]*.66],n=nrm([d[0],d[1]+.35,d[2]]);
+  const u=nrm(cr(Math.abs(n[1])>.95?[1,0,0]:[0,1,0],n)),v=cr(n,u);
+  tulip(c,n,u,v,.85+R()*.3);
+}
+// pita & simpul
+const RY=-.78,r0=coneR(RY);
+for(let i=0;i<1600;i++){const a=R()*TAU,y=RY+(R()-.5)*.1,r=coneR(y)+.022;add(r*Math.cos(a),y,r*Math.sin(a),245,232,238)}
+const bz=(x,y)=>Math.sqrt(Math.max(.005,Math.pow(coneR(y)+.035,2)-x*x));
+for(const s of[-1,1]){
+  for(let i=0;i<560;i++){const a=R()*TAU,x=s*(.15+.14*Math.cos(a))+(R()-.5)*.02,y=RY+.02+.075*Math.sin(a)+(R()-.5)*.02;add(x,y,bz(x,y)+(R()-.5)*.02,250,238,243)}
+  for(let i=0;i<360;i++){const t=R(),x=s*(.03+.1*t)+(R()-.5)*.045,y=RY-.03-.2*t;add(x,y,bz(x,y),246,232,238)}
+}
+for(let i=0;i<90;i++){const a=R()*TAU,b=R()*PI,x=.04*Math.sin(b)*Math.cos(a),y=RY+.01+.04*Math.cos(b);add(x,y,bz(0,RY)+.01+.04*Math.sin(b)*Math.sin(a),255,245,248)}
+
+/* ---------- kupu-kupu (koordinat lokal: lx, lz, sisi, rgb) ---------- */
+const B=[];
+for(const s of[-1,1])for(const[cx,cz,rx,rz,N]of[[.11,.045,.095,.085,700],[.075,-.065,.065,.06,450]])for(let i=0;i<N;i++){
+  const rd=Math.sqrt(R()),an=R()*TAU,a=rd*Math.cos(an),b=rd*Math.sin(an),m=rd*rd;
+  let r=mix(100,18,m),g=mix(185,55,m),bl=mix(255,175,m);
+  if(rd>.93){if(R()<.35){r=235;g=240;bl=255}else{r=10;g=20;bl=80}}
+  B.push(s*(cx+a*rx),cz+b*rz,s,r,g,bl);
+}
+for(let i=0;i<70;i++)B.push((R()-.5)*.012,-.1+i/70*.21,0,14,18,40);
+
+/* ---------- animasi partikel: kupu-kupu menjatuhkan debu, debu jadi bunga ---------- */
+const PF=Float32Array.from(P),N=PF.length/6,TE=3.8,TB=TE+.4;
+const E=new Float32Array(N),DU=new Float32Array(N),SX=new Float32Array(N*3),OF=new Float32Array(N*3);
+function fp(u,o){const th=3.14+u*7.2,r=2.4*Math.pow(1-u,1.3)+.8*u;o[0]=r*Math.cos(th);o[1]=-.9+2.4*u+.25*Math.sin(u*14);o[2]=r*Math.sin(th)*.9}
+function path(t,o){
+  if(t<TB)return fp(t/TB,o);
+  const e=cl((t-TB)/1.4),k=e*e*(3-2*e),s=t-TB;fp(1,o);
+  const h=[.35+.5*Math.cos(.8*s),1.5+.14*Math.sin(1.9*s),.45+.45*Math.sin(.8*s)];
+  for(let i=0;i<3;i++)o[i]=mix(o[i],h[i],k);
+}
+const o3=[0,0,0];
+for(let i=0;i<N;i++){
+  const d=cl((PF[i*6+1]+1.15)/2.7*.82+R()*.18);
+  E[i]=d*TE;DU[i]=1.3+R()*.8;path(E[i],o3);
+  for(let k=0;k<3;k++){SX[i*3+k]=o3[k]+(R()-.5)*.16;OF[i*3+k]=(R()-.5)*.9}
+}
+
+/* ---------- renderer (z-buffer beresolusi rendah, di-upscale pixelated) ---------- */
+const cv=document.getElementById('c'),ctx=cv.getContext('2d'),cap=document.getElementById('cap');
+let W,H,im,bf,zb;
+function fit(){const cell=Math.max(2,Math.round(innerHeight/420));W=Math.ceil(innerWidth/cell);H=Math.ceil(innerHeight/cell);cv.width=W;cv.height=H;im=ctx.createImageData(W,H);bf=new Uint32Array(im.data.buffer);zb=new Float32Array(W*H)}
+fit();addEventListener('resize',fit);
+const D=5,PIT=.2,cp=Math.cos(PIT),sp=Math.sin(PIT);
+let cyw,syw,F,SH;
+function plot(x,y,z,r,g,b,ps){
+  const xr=x*cyw+z*syw,zr=z*cyw-x*syw,yy=y-SH,yr=yy*cp-zr*sp,zz=D-(yy*sp+zr*cp);
+  if(zz<1)return;
+  const k=F/zz,s=Math.max(1,Math.ceil(ps*k)),px=(W*.5+xr*k)|0,py=(H*.5-yr*k)|0,x0=px-(s>>1),y0=py-(s>>1);
+  const f=cl(1.25-.2*(zz-D+1),.62,1.15)*((((px>>1)+py)&1)?1:.88);
+  const col=0xff000000|(Math.min(255,b*f)|0)<<16|(Math.min(255,g*f)|0)<<8|(Math.min(255,r*f)|0);
+  const ye=Math.min(H,y0+s),xe=Math.min(W,x0+s);
+  for(let j=Math.max(0,y0);j<ye;j++)for(let i=Math.max(0,x0);i<xe;i++){const id=j*W+i;if(zz<zb[id]){zb[id]=zz;bf[id]=col}}
+}
+const TR=[],bp=[0,0,0],bq=[0,0,0];
+let yo=0,drag=null,T0=performance.now(),T=0,LT=0;
+cv.onpointerdown=e=>{drag=e.clientX;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(drag!=null){yo+=(e.clientX-drag)*.008;drag=e.clientX}};
+cv.onpointerup=cv.onpointercancel=()=>{drag=null};
+cv.ondblclick=()=>{T0=performance.now();TR.length=0;cap.className=''};
+
+const qs=new URLSearchParams(location.search),to=qs.get('to'),msg=qs.get('msg');
+cap.textContent=to?'Untuk '+to:'bunga digital yang gak bakal layu';
+if(msg){const s=document.createElement('small');s.style.cssText='font:italic 15px/1.5 Georgia,serif;color:#f0cfd9;margin-top:8px';s.textContent=msg;cap.appendChild(s)}
+const hint=document.createElement('small');hint.textContent='geser buat muter · ketuk 2x buat ulang';cap.appendChild(hint);
+
+function frame(now){
+  T=(now-T0)/1000;const dt=cl(T-LT,0,.05);LT=T;
+  bf.fill(0xff000000);zb.fill(1e9);
+  const yaw=.3+Math.max(0,T-.5)*.38+yo;cyw=Math.cos(yaw);syw=Math.sin(yaw);
+  const zf=T>8?.5-.5*Math.cos((T-8)*.3):0;SH=.45*zf;
+  F=Math.min(1.5*H,2.1*W)*(1+.6*zf);
+  for(let i=0;i<N;i++){
+    const t=T-E[i];if(t<0)continue;
+    const p=Math.min(1,t/DU[i]),e=1-Math.pow(1-p,3),w=Math.sin(PI*p)*.55,j=i*3,i6=i*6;
+    let r=PF[i6+3],g=PF[i6+4],b=PF[i6+5];
+    if(p<1){const m=(1-e)*.85;r=mix(r,170,m);g=mix(g,205,m);b=mix(b,255,m)}
+    plot(mix(SX[j],PF[i6],e)+OF[j]*w,mix(SX[j+1],PF[i6+1],e)+OF[j+1]*w,mix(SX[j+2],PF[i6+2],e)+OF[j+2]*w,r,g,b,.017);
+  }
+  path(T,bp);path(T+.04,bq);
+  const yw=Math.atan2(bq[0]-bp[0],bq[2]-bp[2]),cw=Math.cos(yw),sw=Math.sin(yw),fl=.85*Math.sin(T*20)+.15,SB=1.25;
+  for(let i=0;i<B.length;i+=6){
+    const s=B[i+2],a=fl*s,lx=B[i]*Math.cos(a),ly=B[i]*Math.sin(a)*(s?1:0),lz=B[i+1];
+    plot(bp[0]+(lx*cw+lz*sw)*SB,bp[1]+ly*SB,bp[2]+(lz*cw-lx*sw)*SB,B[i+3],B[i+4],B[i+5],.013);
+  }
+  const n=T<TB+1.2?7:(Math.random()<.3?1:0);
+  for(let i=0;i<n;i++)TR.push({x:bp[0],y:bp[1],z:bp[2],vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5-.05,vz:(Math.random()-.5)*.5,l:1});
+  for(let i=TR.length-1;i>=0;i--){
+    const d=TR[i];d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.l-=dt*.9;
+    if(d.l<=0){TR.splice(i,1);continue}
+    plot(d.x,d.y,d.z,60+150*d.l,90+160*d.l,140+115*d.l,.009);
+  }
+  ctx.putImageData(im,0,0);
+  if(T>5.5)cap.className='on';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
