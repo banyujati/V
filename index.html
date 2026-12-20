@@ -12,14 +12,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;c
 #cap{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom,0px));padding:0 24px;text-align:center;color:#f0cfd9;font:italic 18px/1.5 Georgia,serif;opacity:0;transition:opacity 2.4s;pointer-events:none}
 #cap.on{opacity:1}
 #cap small{display:block;margin-top:6px;font:12px system-ui,sans-serif;font-style:normal;color:#8a6f78}
-#snd{position:fixed;top:16px;right:16px;z-index:10;background:rgba(20,20,24,.7);color:#f0cfd9;border:1px solid rgba(240,207,217,.3);border-radius:999px;padding:6px 12px;font:12px system-ui,sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="cap"></div>
-<button id="snd" type="button">Musik: Off</button>
-<audio id="bgm" src="video_1.mp4" loop preload="auto"></audio>
+<audio id="bgm" src="70853.mp4" loop preload="auto"></audio>
 <script>
 (()=>{
 let sd=7;const R=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -94,95 +92,4 @@ for(const s of[-1,1])for(const[cx,cz,rx,rz,N]of[[.11,.045,.095,.085,700],[.075,-
   if(rd>.93){if(R()<.35){r=235;g=240;bl=255}else{r=10;g=20;bl=80}}
   B.push(s*(cx+a*rx),cz+b*rz,s,r,g,bl);
 }
-for(let i=0;i<70;i++)B.push((R()-.5)*.012,-.1+i/70*.21,0,14,18,40);
-
-/* ---------- animasi partikel: kupu-kupu menjatuhkan debu, debu jadi bunga ---------- */
-const PF=Float32Array.from(P),N=PF.length/6,TE=3.8,TB=TE+.4;
-const E=new Float32Array(N),DU=new Float32Array(N),SX=new Float32Array(N*3),OF=new Float32Array(N*3);
-function fp(u,o){const th=3.14+u*7.2,r=2.4*Math.pow(1-u,1.3)+.8*u;o[0]=r*Math.cos(th);o[1]=-.9+2.4*u+.25*Math.sin(u*14);o[2]=r*Math.sin(th)*.9}
-function path(t,o){
-  if(t<TB)return fp(t/TB,o);
-  const e=cl((t-TB)/1.4),k=e*e*(3-2*e),s=t-TB;fp(1,o);
-  const h=[.35+.5*Math.cos(.8*s),1.5+.14*Math.sin(1.9*s),.45+.45*Math.sin(.8*s)];
-  for(let i=0;i<3;i++)o[i]=mix(o[i],h[i],k);
-}
-const o3=[0,0,0];
-for(let i=0;i<N;i++){
-  const d=cl((PF[i*6+1]+1.15)/2.7*.82+R()*.18);
-  E[i]=d*TE;DU[i]=1.3+R()*.8;path(E[i],o3);
-  for(let k=0;k<3;k++){SX[i*3+k]=o3[k]+(R()-.5)*.16;OF[i*3+k]=(R()-.5)*.9}
-}
-
-/* ---------- renderer (z-buffer beresolusi rendah, di-upscale pixelated) ---------- */
-const cv=document.getElementById('c'),ctx=cv.getContext('2d'),cap=document.getElementById('cap');
-const bgm=document.getElementById('bgm'),snd=document.getElementById('snd');
-function syncSnd(){snd.textContent=bgm.paused?'Musik: Off':'Musik: On'}
-snd.onclick=e=>{
-  e.stopPropagation();
-  if(bgm.paused)bgm.play().catch(()=>{}).finally(syncSnd);
-  else{bgm.pause();syncSnd()}
-};
-let W,H,im,bf,zb;
-function fit(){const cell=Math.max(2,Math.round(innerHeight/420));W=Math.ceil(innerWidth/cell);H=Math.ceil(innerHeight/cell);cv.width=W;cv.height=H;im=ctx.createImageData(W,H);bf=new Uint32Array(im.data.buffer);zb=new Float32Array(W*H)}
-fit();addEventListener('resize',fit);
-const D=5,PIT=.2,cp=Math.cos(PIT),sp=Math.sin(PIT);
-let cyw,syw,F,SH;
-function plot(x,y,z,r,g,b,ps){
-  const xr=x*cyw+z*syw,zr=z*cyw-x*syw,yy=y-SH,yr=yy*cp-zr*sp,zz=D-(yy*sp+zr*cp);
-  if(zz<1)return;
-  const k=F/zz,s=Math.max(1,Math.ceil(ps*k)),px=(W*.5+xr*k)|0,py=(H*.5-yr*k)|0,x0=px-(s>>1),y0=py-(s>>1);
-  const f=cl(1.25-.2*(zz-D+1),.62,1.15)*((((px>>1)+py)&1)?1:.88);
-  const col=0xff000000|(Math.min(255,b*f)|0)<<16|(Math.min(255,g*f)|0)<<8|(Math.min(255,r*f)|0);
-  const ye=Math.min(H,y0+s),xe=Math.min(W,x0+s);
-  for(let j=Math.max(0,y0);j<ye;j++)for(let i=Math.max(0,x0);i<xe;i++){const id=j*W+i;if(zz<zb[id]){zb[id]=zz;bf[id]=col}}
-}
-const TR=[],bp=[0,0,0],bq=[0,0,0];
-let yo=0,drag=null,T0=performance.now(),T=0,LT=0,autoStarted=false;
-cv.onpointerdown=e=>{
-  drag=e.clientX;cv.setPointerCapture(e.pointerId);
-  if(!autoStarted){autoStarted=true;bgm.play().catch(()=>{}).finally(syncSnd)}
-};
-cv.onpointermove=e=>{if(drag!=null){yo+=(e.clientX-drag)*.008;drag=e.clientX}};
-cv.onpointerup=cv.onpointercancel=()=>{drag=null};
-cv.ondblclick=()=>{T0=performance.now();TR.length=0;cap.className=''};
-
-const qs=new URLSearchParams(location.search),to=qs.get('to'),msg=qs.get('msg');
-cap.textContent=to?'Untuk '+to:'(　＾∀＾) ♡ (＾∀＾ )';
-if(msg){const s=document.createElement('small');s.style.cssText='font:italic 15px/1.5 Georgia,serif;color:#f0cfd9;margin-top:8px';s.textContent=msg;cap.appendChild(s)}
-const hint=document.createElement('small');hint.textContent='geser buat muter · ketuk 2x buat ulang';cap.appendChild(hint);
-
-function frame(now){
-  T=(now-T0)/1000;const dt=cl(T-LT,0,.05);LT=T;
-  bf.fill(0xff000000);zb.fill(1e9);
-  const yaw=.3+Math.max(0,T-.5)*.38+yo;cyw=Math.cos(yaw);syw=Math.sin(yaw);
-  const zf=T>8?.5-.5*Math.cos((T-8)*.3):0;SH=.45*zf;
-  F=Math.min(1.5*H,2.1*W)*(1+.6*zf);
-  for(let i=0;i<N;i++){
-    const t=T-E[i];if(t<0)continue;
-    const p=Math.min(1,t/DU[i]),e=1-Math.pow(1-p,3),w=Math.sin(PI*p)*.55,j=i*3,i6=i*6;
-    let r=PF[i6+3],g=PF[i6+4],b=PF[i6+5];
-    if(p<1){const m=(1-e)*.85;r=mix(r,170,m);g=mix(g,205,m);b=mix(b,255,m)}
-    plot(mix(SX[j],PF[i6],e)+OF[j]*w,mix(SX[j+1],PF[i6+1],e)+OF[j+1]*w,mix(SX[j+2],PF[i6+2],e)+OF[j+2]*w,r,g,b,.017);
-  }
-  path(T,bp);path(T+.04,bq);
-  const yw=Math.atan2(bq[0]-bp[0],bq[2]-bp[2]),cw=Math.cos(yw),sw=Math.sin(yw),fl=.85*Math.sin(T*20)+.15,SB=1.25;
-  for(let i=0;i<B.length;i+=6){
-    const s=B[i+2],a=fl*s,lx=B[i]*Math.cos(a),ly=B[i]*Math.sin(a)*(s?1:0),lz=B[i+1];
-    plot(bp[0]+(lx*cw+lz*sw)*SB,bp[1]+ly*SB,bp[2]+(lz*cw-lx*sw)*SB,B[i+3],B[i+4],B[i+5],.013);
-  }
-  const n=T<TB+1.2?7:(Math.random()<.3?1:0);
-  for(let i=0;i<n;i++)TR.push({x:bp[0],y:bp[1],z:bp[2],vx:(Math.random()-.5)*.5,vy:(Math.random()-.5)*.5-.05,vz:(Math.random()-.5)*.5,l:1});
-  for(let i=TR.length-1;i>=0;i--){
-    const d=TR[i];d.x+=d.vx*dt;d.y+=d.vy*dt;d.z+=d.vz*dt;d.l-=dt*.9;
-    if(d.l<=0){TR.splice(i,1);continue}
-    plot(d.x,d.y,d.z,60+150*d.l,90+160*d.l,140+115*d.l,.009);
-  }
-  ctx.putImageData(im,0,0);
-  if(T>5.5)cap.className='on';
-  requestAnimationFrame(frame);
-}
-requestAnimationFrame(frame);
-})();
-</script>
-</body>
-</html>
+for(let i=0;i<7
